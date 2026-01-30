@@ -34,7 +34,7 @@ pipeline {
         stage('Push to Registry') {
             // Only push if tests pass and we are on the main branch
             when {
-                branch 'main'
+                branch 'master'
             }
             steps {
                 script {
@@ -45,6 +45,46 @@ pipeline {
                 }
             }
         }
+
+        stage('Notify Compass') {
+            steps {
+                script {
+                    def status = (currentBuild.currentResult == 'SUCCESS') ? 'SUCCESS' : 'FAILED'
+                    
+                    // Note: Use standard Jenkins credentials to store your API token
+                    withCredentials([usernamePassword(credentialsId: 'atlassian-token', 
+                                    passwordVariable: 'TOKEN', usernameVariable: 'USER')]) {
+                        
+                        sh """
+                        curl --request POST \
+                        --url 'https://gateway.atlassian.com/ex/compass/v1/events' \
+                        --header 'Authorization: Basic \$(echo -n "$USER:$TOKEN" | base64)' \
+                        --header 'Content-Type: application/json' \
+                        --data '{
+                            "cloudId": "0b066c16-3b63-453f-a0bb-b6572a2fd0a1",
+                            "componentId": "YOUR_COMPONENT_ID",
+                            "event": {
+                            "eventType": "BUILD",
+                            "externalEventId": "${BUILD_TAG}",
+                            "updateSequenceNumber": ${BUILD_NUMBER},
+                            "displayName": "Jenkins Build #${BUILD_NUMBER}",
+                            "url": "${BUILD_URL}",
+                            "description": "Build ${status} in Jenkins",
+                            "lastUpdated": "${java.time.Instant.now().toString()}",
+                            "build": {
+                                "state": "${status}",
+                                "pipeline": {
+                                "pipelineId": "${JOB_NAME}"
+                                }
+                            }
+                            }
+                        }'
+                        """
+                    }
+                }
+            }
+        }
+
     }
 
     post {
