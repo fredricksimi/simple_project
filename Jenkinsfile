@@ -62,7 +62,7 @@ pipeline {
                         --header 'Content-Type: application/json' \
                         --data '{
                             "cloudId": "0b066c16-3b63-453f-a0bb-b6572a2fd0a1",
-                            "componentId": "YOUR_COMPONENT_ID",
+                            "componentId": "ari:cloud:compass:0b066c16-3b63-453f-a0bb-b6572a2fd0a1:component/8c80c64d-9333-4035-8167-1deb6f340454/dc58db23-44e6-4390-93b8-077099c044ae",
                             "event": {
                             "eventType": "BUILD",
                             "externalEventId": "${BUILD_TAG}",
